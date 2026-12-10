@@ -21,6 +21,14 @@ services:
       # so the same path must resolve on the host. On Home Worker 01,
       # /opt/matrix/zooid/workforce is a symlink to this resource's workforce dir.
       - /opt/matrix/zooid/workforce:/opt/matrix/zooid/workforce
+      # The agent `workdir:` values in zooid.yaml still point at the pre-migration
+      # Coolify path, and that directory on LXC 100 is the LIVE one — its
+      # AGENTS.md is the current one, the /opt/matrix copy is a stale Nov 9
+      # snapshot. The daemon has to read those files itself for
+      # zooid_send_attachment (it stats and uploads the host path), so without
+      # this mount every attachment fails with ENOENT. Same absolute path on
+      # both sides, for the same reason as above.
+      - /data/coolify/applications/gx1xaroxuh4ozw7j8bsr2dyj/workforce:/data/coolify/applications/gx1xaroxuh4ozw7j8bsr2dyj/workforce
     # Traefik routing for the appservice endpoint. Declared here (rather than
     # in Coolify's per-service domain field) so it travels with the repo.
     # priority=1000 beats the legacy hand-written dynamic router that shares
