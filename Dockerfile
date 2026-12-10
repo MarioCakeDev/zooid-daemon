@@ -15,13 +15,17 @@ RUN apt-get update && \
 # on top of the fork delta (Element mirror, reaction approvals, /interrupt, ACP
 # resilience, unconditional task tools, Code-Mode tagline). FORK-DELTA.md regenerated.
 # b0941011 = main after PR #49 (one ACP worker per conversation; isolation gate
-# packages/core/test/thread-isolation.test.ts). NOT DEPLOYED YET — the rollout is gated
-# on hosting the local MCP servers once per agent over HTTP, otherwise every
-# conversation spawns its own coolify/ssh/crowdsec/truenas/pocketid fan-out and the
-# worker (~11.6 GiB free) runs out.
-# Previous pin: f9b3df6e = main after PR #48 (release context spawn on session end).
+# packages/core/test/thread-isolation.test.ts). Deployed since the 2026-11-23
+# migration; the per-conversation MCP fan-out that gated the rollout is the
+# reason the agent MCP list is kept small (poll, image, zooid-context).
+# 85f0a9ce = main after PR #50 (merge of upstream zooid-ai/zooid @ 0b2637c, the
+# 14 post-0.18.0 commits: zooid_send_attachment, thread-history --room, admin
+# invites on start, drainNoStreamMs, attachment-path confinement, CLI image
+# bumps) plus the former container hotfix in source (approval prompt as m.text +
+# seeded 👍/👎 reactions). Upstream still has no release newer than 0.18.0.
+# Previous pins: b0941011 (PR #49), f9b3df6e (PR #48), fe0e5b06 (upstream 0.18.0 merge).
 ARG ZOOID_REPO=https://github.com/MarioCakeDev/zooid
-ARG ZOOID_REF=b0941011075f9d95f1522f5d91fc167b6f851526
+ARG ZOOID_REF=85f0a9ce92dc22052fd1be876328786ad249d7dc
 RUN corepack enable && \
     git clone "$ZOOID_REPO" /src && \
     cd /src && git checkout "$ZOOID_REF" && \
