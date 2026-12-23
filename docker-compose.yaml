@@ -6,6 +6,11 @@ services:
     restart: unless-stopped
     expose:
       - "9099"
+      - "9100"
+    # Internal approval API (broker -> daemon), LAN-only on the zooid-agents host.
+    # Protected by APPROVAL_GATE_SERVICE_TOKEN; never routed through Traefik.
+    ports:
+      - "192.168.1.93:9100:9100"
     # Coolify injects the resource's environment variables into .env in this
     # compose directory. Loading it here passes them to the daemon without
     # committing any secrets to the repository.
