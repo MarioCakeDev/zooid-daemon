@@ -18,10 +18,64 @@ import { join } from "node:path";
 const DIST = "/usr/local/lib/node_modules/zooid/dist";
 const MARKER = "[zooid-poll-binding]";
 
-const ANCHOR =
+// Old (pre-#54) one-line ternary shape.
+const OLD_ANCHOR =
   "    const mcpServers = this.options.contextSpawn ? [await this.options.contextSpawn(contextThreadId ?? threadId, channelId, threadId)] : [];";
 
-const INJECT = `${ANCHOR}
+// Current shape (zooid #54 added extraMcpSpawn in ensureSession):
+//   const mcpServers = [];
+//   if (this.options.contextSpawn) {
+//     mcpServers.push(await this.options.contextSpawn(..., ..., ...));
+//   }
+// Match flexibly: optional semicolons, variable renumbering, whitespace.
+const NEW_ANCHOR_RE =
+  /(^[ \t]*)const (mcpServers\d*) = \[\];\r?\n[ \t]*if \(this\.options\.contextSpawn\) \{\r?\n[ \t]*\2\.push\(await this\.options\.contextSpawn\([^\n]*\)\);?\r?\n[ \t]*\}/m;
+
+function pollInject(indent, mcpVar) {
+  const i = indent;
+  return `${i}// ${MARKER} Give this session its own poll server, bound to the room and
+${i}// thread root it is working in. poll-mcp refuses to place a poll anywhere
+${i}// else, so a model that grounded on the wrong room cannot ask a question
+${i}// into a foreign thread.
+${i}const pollSender = this.options.agent.env?.MATRIX_SENDER;
+${i}if (process.env.POLL_MCP_TOKEN && pollSender) {
+${i}  ${mcpVar}.push({
+${i}    name: "poll",
+${i}    type: "http",
+${i}    url: process.env.POLL_MCP_URL ?? "http://poll-mcp.coolify.lan/mcp",
+${i}    headers: [
+${i}      { name: "Authorization", value: "Bearer " + process.env.POLL_MCP_TOKEN },
+${i}      { name: "X-Zooid-Sender", value: pollSender },
+${i}      { name: "X-Zooid-Room", value: channelId ?? contextThreadId ?? threadId },
+${i}      { name: "X-Zooid-Thread", value: contextThreadId ?? threadId },
+${i}    ],
+${i}  });
+${i}} else {
+${i}  process.stderr.write(
+${i}    "[acp-client] poll binding NOT injected: POLL_MCP_TOKEN or MATRIX_SENDER is missing\\n",
+${i}  );
+${i}}`;
+}
+
+let files;
+try {
+  files = readdirSync(DIST).filter((f) => f.endsWith(".js"));
+} catch (error) {
+  console.error(`poll-binding patch: cannot read ${DIST} — ${error.message}`);
+  process.exit(1);
+}
+
+let patched = 0;
+let already = 0;
+for (const file of files) {
+  const path = join(DIST, file);
+  const source = readFileSync(path, "utf8");
+  if (source.includes(MARKER)) {
+    already += 1;
+    continue;
+  }
+  if (source.includes(OLD_ANCHOR)) {
+    const inject = `${OLD_ANCHOR}
     // ${MARKER} Give this session its own poll server, bound to the room and
     // thread root it is working in. poll-mcp refuses to place a poll anywhere
     // else, so a model that grounded on the wrong room cannot ask a question
@@ -44,28 +98,22 @@ const INJECT = `${ANCHOR}
         "[acp-client] poll binding NOT injected: POLL_MCP_TOKEN or MATRIX_SENDER is missing\\n",
       );
     }`;
-
-let files;
-try {
-  files = readdirSync(DIST).filter((f) => f.endsWith(".js"));
-} catch (error) {
-  console.error(`poll-binding patch: cannot read ${DIST} — ${error.message}`);
-  process.exit(1);
-}
-
-let patched = 0;
-let already = 0;
-for (const file of files) {
-  const path = join(DIST, file);
-  const source = readFileSync(path, "utf8");
-  if (source.includes(MARKER)) {
-    already += 1;
+    writeFileSync(path, source.replace(OLD_ANCHOR, inject), "utf8");
+    patched += 1;
+    console.log(`poll-binding patch: applied to dist/${file}`);
     continue;
   }
-  if (!source.includes(ANCHOR)) continue;
-  writeFileSync(path, source.replace(ANCHOR, INJECT), "utf8");
-  patched += 1;
-  console.log(`poll-binding patch: applied to dist/${file}`);
+  const match = source.match(NEW_ANCHOR_RE);
+  if (match) {
+    const indent = match[1];
+    const mcpVar = match[2];
+    const inject = `${match[0]}
+${pollInject(indent, mcpVar)}`;
+    writeFileSync(path, source.replace(NEW_ANCHOR_RE, inject), "utf8");
+    patched += 1;
+    console.log(`poll-binding patch: applied to dist/${file}`);
+    continue;
+  }
 }
 
 if (patched === 0 && already === 0) {
