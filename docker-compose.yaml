@@ -7,10 +7,9 @@ services:
     expose:
       - "9099"
       - "9100"
-    # Internal approval API (broker -> daemon), LAN-only on the zooid-agents host.
-    # Protected by APPROVAL_GATE_SERVICE_TOKEN; never routed through Traefik.
-    ports:
-      - "192.168.1.93:9100:9100"
+    # Internal approval API (broker -> daemon). Token-protected and reachable
+    # only through the internal Traefik on zooid.coolify.lan under /v1/approvals;
+    # no host port (host 9100 is prometheus-node-exporter).
     # Coolify injects the resource's environment variables into .env in this
     # compose directory. Loading it here passes them to the daemon without
     # committing any secrets to the repository.
@@ -46,6 +45,13 @@ services:
       - traefik.http.routers.zooidas.priority=1000
       - traefik.http.routers.zooidas.service=zooidas
       - traefik.http.services.zooidas.loadbalancer.server.port=9099
+      # Internal approval gate API for ssh-broker (broker -> /v1/approvals/...).
+      # Higher priority than the catch-all zooidas router on the same host.
+      - traefik.http.routers.zooidag.entrypoints=http
+      - traefik.http.routers.zooidag.rule=Host(`zooid.coolify.lan`) && PathPrefix(`/v1/approvals`)
+      - traefik.http.routers.zooidag.priority=1100
+      - traefik.http.routers.zooidag.service=zooidag
+      - traefik.http.services.zooidag.loadbalancer.server.port=9100
       # Public, path-specific ingress for inbound provider webhooks (GitHub
       # pull_request for the reviewer). Only the /_zooid/webhooks prefix is
       # forwarded; every other path on zooid.mariocake.de keeps hitting the
