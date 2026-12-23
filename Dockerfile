@@ -23,9 +23,13 @@ RUN apt-get update && \
 # invites on start, drainNoStreamMs, attachment-path confinement, CLI image
 # bumps) plus the former container hotfix in source (approval prompt as m.text +
 # seeded 👍/👎 reactions). Upstream still has no release newer than 0.18.0.
+# 59bd372d = main after PR #54/#55 (Phase 1 SSH approval gate: tree-sitter-bash
+# classifier, in-memory L1 grants, Matrix prompts/reactions, internal approval
+# API on 9100, per-session remote ssh broker MCP injection restricted to
+# approvals.broker_agents). Agent image stays OpenCode 2.0.25.
 # Previous pins: b0941011 (PR #49), f9b3df6e (PR #48), fe0e5b06 (upstream 0.18.0 merge).
 ARG ZOOID_REPO=https://github.com/MarioCakeDev/zooid
-ARG ZOOID_REF=85f0a9ce92dc22052fd1be876328786ad249d7dc
+ARG ZOOID_REF=59bd372da6603dcaa4760cb4ac63bc3b3835f1d1
 RUN corepack enable && \
     git clone "$ZOOID_REPO" /src && \
     cd /src && git checkout "$ZOOID_REF" && \
