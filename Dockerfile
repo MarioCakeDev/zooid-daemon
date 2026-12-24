@@ -27,9 +27,11 @@ RUN apt-get update && \
 # classifier, in-memory L1 grants, Matrix prompts/reactions, internal approval
 # API on 9100, per-session remote ssh broker MCP injection restricted to
 # approvals.broker_agents). Agent image stays OpenCode 2.0.25.
+# 2b5aa8c3 = main after PR #56 (Phase 2 MCP broker gate: approvals.mcp per-agent
+# allowlist, gated MCP tool calls through mcp-broker, session/validate API).
 # Previous pins: b0941011 (PR #49), f9b3df6e (PR #48), fe0e5b06 (upstream 0.18.0 merge).
 ARG ZOOID_REPO=https://github.com/MarioCakeDev/zooid
-ARG ZOOID_REF=59bd372da6603dcaa4760cb4ac63bc3b3835f1d1
+ARG ZOOID_REF=2b5aa8c35f0c59939d045d3e67ddc12b13d569ad
 RUN corepack enable && \
     git clone "$ZOOID_REPO" /src && \
     cd /src && git checkout "$ZOOID_REF" && \
