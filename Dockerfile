@@ -30,9 +30,10 @@ RUN apt-get update && \
 # 2b5aa8c3 = main after PR #56 (Phase 2 MCP broker gate: approvals.mcp per-agent
 # allowlist, gated MCP tool calls through mcp-broker, session/validate API).
 # ecd7cc8d = main after PR #57 (homelable.list_nodes is L0 read-only).
+# abab8ad0 = main after PR #59 (default-allow policy, destructive ask list, no prompt timeout).
 # Previous pins: b0941011 (PR #49), f9b3df6e (PR #48), fe0e5b06 (upstream 0.18.0 merge).
 ARG ZOOID_REPO=https://github.com/MarioCakeDev/zooid
-ARG ZOOID_REF=ecd7cc8d3dea16707f049692e16181f237b2ce7b
+ARG ZOOID_REF=abab8ad00d3f2c1114f1498dfb8cc2e07cc5ee69
 RUN corepack enable && \
     git clone "$ZOOID_REPO" /src && \
     cd /src && git checkout "$ZOOID_REF" && \
